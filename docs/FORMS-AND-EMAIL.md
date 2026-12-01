@@ -55,27 +55,19 @@ in production).
 | `recaptcha_secret` | Google reCAPTCHA v3 secret                      |
 | `notify_to`        | Where lead notifications go (string or array)   |
 | `bcc`              | Hidden copies of every form notification        |
-| `from_email`       | From address on outbound mail                   |
+| `from_email`       | Kept for config checks. The handler always sends as `no-reply@hawaiiansmilesortho.com` |
 | `from_name`        | From display name                               |
 | `site_url`         | Optional — used in email templates              |
 | `site_phone`       | Optional — display phone in email footer        |
 | `site_phone_href`  | Optional — tel: link for phone (`+15550104477`) |
 | `timezone`         | Optional — defaults to `America/New_York`       |
 
-### Optional SMTP
+### Mail transport
 
-By default mail sends via **PHP `mail()`** on the host (WordPress-style). No mailbox
-password needed.
-
-To use authenticated SMTP instead (better deliverability on some hosts), set all three:
-
-```php
-'smtp_host' => 'mail.example.com',
-'smtp_user' => 'leads@example.com',
-'smtp_pass' => '...',
-```
-
-If any SMTP field is blank, the handler falls back to `mail()`.
+Outbound mail always uses **PHP `mail()`** on the host. SMTP settings in the mail config
+are ignored. The From address and envelope sender are `no-reply@hawaiiansmilesortho.com`,
+so a message is not sent as the practice mailbox. Reply-To stays the person who submitted
+the form.
 
 ### Multiple notification recipients
 
@@ -172,7 +164,7 @@ Use inline CSS — email clients strip `<style>` blocks inconsistently.
 | `contact`   | `ContactBlock.astro`       | `notification-contact.html`  |
 | `referral`  | `src/pages/referral.astro` | `notification-referral.html` |
 
-Referral notifications go to `oahusc@hawaiiansmilesortho.com` and `records@hawaiiansmilesortho.com` (Reply-To is the referring office email). The records address is always included, even when the live mail config lists only the office inbox. The referral template also includes patient name, date of birth, parent or guardian, contact info, insurance, last pano date, and the reason for referral. X-rays are not uploaded; the form asks providers to email them to `records@hawaiiansmilesortho.com`.
+Contact and referral notifications go to `oahusc@hawaiiansmilesortho.com` and `records@hawaiiansmilesortho.com`. Both addresses are always included, even when the live mail config lists only one inbox. Reply-To is the person who submitted the form. The referral template also includes patient name, date of birth, parent or guardian, contact info, insurance, last pano date, and the reason for referral. X-rays are not uploaded; the form asks providers to email them to `records@hawaiiansmilesortho.com`.
 
 Shared client-side wiring: `RecaptchaV3.astro` + `SiteFormHandler.astro` in `BaseLayout.astro`.
 
@@ -207,8 +199,8 @@ npm run php:dev       # build + install + serve
 Copy `config.example.php` → `config.local.php` and fill in secrets. Test forms at
 `http://localhost:8080/` — the API endpoint is `/api/submit.php` on the same origin.
 
-`mail()` usually does not send real email from a Windows dev machine. For local SMTP testing,
-fill in the optional SMTP fields in `config.local.php`.
+`mail()` usually does not send real email from a Windows dev machine. SMTP settings are
+ignored; production mail is sent by PHP `mail()` on the host.
 
 ## Production checklist
 
@@ -217,7 +209,7 @@ fill in the optional SMTP fields in `config.local.php`.
 3. Configure `forms` — templates, subjects, autoreply per form.
 4. Deploy via CI (push to `main`) — PHPMailer installs automatically.
 5. Submit each form on the live site; confirm notifications arrive in inbox (not spam).
-6. If deliverability is poor, enable SMTP or configure SPF/DKIM in cPanel → Email Deliverability.
+6. If deliverability is poor, configure SPF/DKIM for `no-reply@hawaiiansmilesortho.com` in cPanel → Email Deliverability.
 
 ## Security
 
@@ -233,6 +225,6 @@ fill in the optional SMTP fields in `config.local.php`.
 | --------------------------------- | --------------------------------------------------------------- |
 | "Form is temporarily unavailable" | Missing or incomplete PHP config on server                      |
 | "Verification failed"             | reCAPTCHA secret mismatch or domain not allowed                 |
-| Notification never arrives        | `mail()` blocked on host — try SMTP                             |
+| Notification never arrives        | `mail()` blocked on host, or the From address is not allowed    |
 | Lands in spam                     | SPF/DKIM not configured; use domain From address                |
 | 500 on submit                     | Check cPanel error log; PHPMailer `vendor/` missing — re-deploy |

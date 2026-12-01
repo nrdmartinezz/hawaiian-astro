@@ -130,12 +130,7 @@ function getFormMailSettings(array $config, string $formType): array
         $merged['send_autoreply'] = false;
     }
 
-    if ($formType === 'referral') {
-        $merged['notify_to'] = array_values(array_unique(array_merge(
-            parseEmailList($merged['notify_to'] ?? ''),
-            ['records@hawaiiansmilesortho.com'],
-        )));
-    }
+    $merged['notify_to'] = withPracticeRecipients($merged['notify_to'] ?? $config['notify_to'] ?? '');
 
     return $merged;
 }
@@ -145,29 +140,39 @@ function escapeHtml(string $value): string
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-/** SMTP when host, user, and password are set; otherwise PHP mail() (WordPress-style). */
-function usesSmtp(array $config): bool
+/** Outbound From address. Config from_email is ignored so the practice mailbox is not the sender. */
+function notificationFromEmail(): string
 {
-    return !empty($config['smtp_host'])
-        && !empty($config['smtp_user'])
-        && !empty($config['smtp_pass']);
+    return 'no-reply@hawaiiansmilesortho.com';
 }
 
+/** @return list<string> */
+function practiceNotificationRecipients(): array
+{
+    return [
+        'oahusc@hawaiiansmilesortho.com',
+        'records@hawaiiansmilesortho.com',
+    ];
+}
+
+/**
+ * Practice inboxes plus any extra addresses from config.
+ * A live notify_to that lists only one inbox still copies the other.
+ *
+ * @return list<string>
+ */
+function withPracticeRecipients(string|array $notifyTo): array
+{
+    return array_values(array_unique(array_merge(
+        parseEmailList($notifyTo),
+        practiceNotificationRecipients(),
+    )));
+}
+
+/** Always PHP mail(). SMTP settings in the mail config are ignored. */
 function configureMailer(PHPMailer $mail, array $config): void
 {
     $mail->CharSet = PHPMailer::CHARSET_UTF8;
-
-    if (usesSmtp($config)) {
-        $mail->isSMTP();
-        $mail->Host = $config['smtp_host'];
-        $mail->SMTPAuth = true;
-        $mail->Username = $config['smtp_user'];
-        $mail->Password = $config['smtp_pass'];
-        $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-        $mail->Port = (int) ($config['smtp_port'] ?? 587);
-        return;
-    }
-
     $mail->isMail();
 }
 
@@ -223,7 +228,9 @@ function sendMail(array $config, string|array $to, string $toName, string $subje
     try {
         configureMailer($mail, $config);
 
-        $mail->setFrom($config['from_email'], $config['from_name']);
+        $fromEmail = notificationFromEmail();
+        $mail->setFrom($fromEmail, (string) ($config['from_name'] ?? 'Hawaiian Smiles Orthodontics'));
+        $mail->Sender = $fromEmail;
         foreach ($recipients as $index => $address) {
             $mail->addAddress($address, $index === 0 ? $toName : '');
         }
