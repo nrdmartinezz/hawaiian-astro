@@ -50,17 +50,17 @@ in production).
 
 ### Required keys
 
-| Key                | Purpose                                         |
-| ------------------ | ----------------------------------------------- |
-| `recaptcha_secret` | Google reCAPTCHA v3 secret                      |
-| `notify_to`        | Where lead notifications go (string or array)   |
-| `bcc`              | Hidden copies of every form notification        |
+| Key                | Purpose                                                                                |
+| ------------------ | -------------------------------------------------------------------------------------- |
+| `recaptcha_secret` | Google reCAPTCHA v3 secret                                                             |
+| `notify_to`        | Where lead notifications go (string or array)                                          |
+| `bcc`              | Hidden copies of every form notification                                               |
 | `from_email`       | Kept for config checks. The handler always sends as `no-reply@hawaiiansmilesortho.com` |
-| `from_name`        | From display name                               |
-| `site_url`         | Optional — used in email templates              |
-| `site_phone`       | Optional — display phone in email footer        |
-| `site_phone_href`  | Optional — tel: link for phone (`+15550104477`) |
-| `timezone`         | Optional — defaults to `America/New_York`       |
+| `from_name`        | From display name                                                                      |
+| `site_url`         | Optional — used in email templates                                                     |
+| `site_phone`       | Optional — display phone in email footer                                               |
+| `site_phone_href`  | Optional — tel: link for phone (`+15550104477`)                                        |
+| `timezone`         | Optional — defaults to `America/New_York`                                              |
 
 ### Mail transport
 
