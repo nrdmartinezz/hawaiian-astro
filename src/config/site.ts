@@ -75,6 +75,7 @@ export interface SiteConfig {
   recaptchaSiteKey: string;
 
   analytics: {
+    logdash: string;
     ga4: string;
     gtm: string;
     metaPixel: string;
@@ -131,6 +132,7 @@ export const site: SiteConfig = {
   recaptchaSiteKey: '6LcjJtwtAAAAAOqMaI9JKpPnfD5EpUUHqHMcpL0s',
 
   analytics: {
+    logdash: '3cdfbea4-7124-4110-9be1-b3a1d85a2acb',
     ga4: '',
     gtm: 'GTM-KRD26P6',
     metaPixel: '',
